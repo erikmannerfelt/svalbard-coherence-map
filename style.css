@@ -1,0 +1,214 @@
+/* Layout and controls follow the svalbard-crevasse-map site, in a dark theme. */
+:root {
+  --ink: #e6e9ed;
+  --muted: #9aa3ad;
+  --rule: #3a424c;
+  --paper: #1c2128;
+  --paper-2: #262c34;
+  --line: #7aa2ff;     /* new composite */
+  --line-2: #9aa3ad;   /* 75th percentile */
+  --accent: #ff7b5c;   /* selection, current year */
+  --jog: #ffb000;
+  --rgi7: #36c3ff;
+  --shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  --radius: 10px;
+  --gutter: 12px;
+  --controls-h: 104px;
+  font-family: "DejaVu Sans", "Bitstream Vera Sans", Verdana, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1318; }
+/* Matches the basemap's sea, which ends at 81.2°N. */
+#map { position: fixed; inset: 0; background: #e3f5ff; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+/* Coherence stays as crisp 40 m pixels past the native zoom. */
+.coherence-layer img { image-rendering: pixelated; image-rendering: crisp-edges; }
+.controls.loading .year-label { animation: pulse 0.9s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.35; } }
+
+/* Corner buttons */
+.corner {
+  position: fixed; z-index: 1000;
+  top: calc(var(--gutter) + env(safe-area-inset-top)); right: var(--gutter);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.round {
+  width: 38px; height: 38px; border-radius: 50%; border: 0;
+  background: var(--paper); color: var(--ink); box-shadow: var(--shadow);
+  display: grid; place-items: center; padding: 0;
+}
+#about-btn { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: bold; font-size: 18px; }
+.round[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+.popover {
+  background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 10px 12px; display: grid; gap: 10px; min-width: 200px;
+}
+.popover[hidden] { display: none; }
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.switch input { width: 16px; height: 16px; accent-color: var(--line); margin: 0; }
+.key { display: flex; gap: 12px; margin-top: -4px; }
+.key[hidden] { display: none; }
+.swatch { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 1px; }
+.swatch.jog { background: var(--jog); }
+.swatch.rgi7 { background: var(--rgi7); }
+
+.x {
+  position: absolute; top: 4px; right: 4px; width: 28px; height: 28px;
+  border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted);
+}
+
+/* One-time "tap a glacier" hint, just above the controls. */
+.hint {
+  position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--controls-h) + 12px);
+  background: var(--ink); color: var(--paper); border-radius: 18px; box-shadow: var(--shadow);
+  padding: 7px 36px 7px 14px; font-size: 13px; white-space: nowrap;
+}
+.hint[hidden] { display: none; }
+.hint .x { color: rgba(0, 0, 0, 0.6); top: 2px; right: 4px; }
+
+.leaflet-container.leaflet-grab.over-glacier { cursor: pointer; }
+
+/* Bottom controls */
+.controls {
+  position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0;
+  background: var(--paper); box-shadow: 0 -1px 6px rgba(0, 0, 0, 0.5);
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  display: grid; gap: 4px;
+}
+.row { display: flex; align-items: center; gap: 12px; }
+.play {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0;
+  background: var(--ink); color: var(--paper); display: grid; place-items: center; padding: 0;
+}
+.play .i-pause, .play.playing .i-play { display: none; }
+.play.playing .i-pause { display: block; }
+.speed {
+  flex: none; min-width: 44px; height: 32px; border-radius: 16px; border: 1px solid var(--rule);
+  background: var(--paper-2); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.years { flex: 1; min-width: 0; position: relative; padding-top: 18px; }
+.year-label {
+  position: absolute; top: -2px; left: 0;
+  font-weight: bold; font-size: 17px; font-variant-numeric: tabular-nums;
+}
+.year-label .partial { font-weight: normal; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.chart { margin-top: 4px; }
+.ticks { display: flex; justify-content: space-between; padding: 0 7px; margin-top: -2px; }
+.ticks span { width: 0; display: flex; justify-content: center; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.ticks span.on { color: var(--ink); font-weight: bold; }
+
+input[type="range"] { width: 100%; margin: 0; height: 28px; background: transparent; }
+#year { accent-color: var(--ink); }
+
+/* Opacity: the slider track is the gray scale of the coherence layer. */
+.opacity { gap: 10px; }
+.bar { flex: 1; position: relative; height: 28px; display: flex; align-items: center; }
+.bar::before {
+  content: ""; position: absolute; left: 7px; right: 7px; top: 9px; height: 10px; border-radius: 2px;
+  background: linear-gradient(to right, #000, #fff);
+  outline: 1px solid var(--rule);
+}
+#opacity { position: relative; -webkit-appearance: none; appearance: none; }
+#opacity::-webkit-slider-runnable-track { background: transparent; height: 28px; }
+#opacity::-moz-range-track { background: transparent; }
+#opacity::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 26px; margin-top: 1px; border-radius: 4px;
+  background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow);
+}
+#opacity::-moz-range-thumb {
+  width: 10px; height: 22px; border-radius: 4px;
+  background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow);
+}
+.opacity-label { flex: none; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Glacier panel: bottom sheet on phones, side card on wider screens. */
+.panel {
+  position: fixed; z-index: 1001; left: 0; right: 0; bottom: var(--controls-h);
+  max-height: 58vh; overflow-y: auto;
+  background: var(--paper); border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.5); padding: 14px 16px 8px;
+  overscroll-behavior: contain;
+}
+.handle { display: none; }
+@media (max-width: 719.98px) {
+  .handle {
+    display: block; position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+    width: 36px; height: 4px; border-radius: 2px; background: #59626d;
+  }
+}
+.panel[hidden] { display: none; }
+.panel h2 { margin: 0 30px 0 0; font-size: 17px; }
+.panel #g-id { margin: 2px 0 6px; font-size: 11px; }
+.panel dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 6px; font-size: 13px; }
+.panel dt { color: var(--muted); }
+.panel dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.chips { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0 4px; }
+.chips:empty { display: none; }
+.chips button {
+  border: 1px solid var(--rule); background: var(--paper-2); border-radius: 12px; padding: 1px 8px; font-size: 11px;
+}
+.chips button.on { border-color: var(--ink); color: var(--paper); background: var(--ink); }
+/* Squeezed so the whole sheet fits on a phone without scrolling. */
+.heat { display: flex; gap: 4px; height: 108px; }
+.heat-years {
+  display: flex; flex-direction: column; justify-content: space-between;
+  font-size: 9px; line-height: 1; color: var(--muted); text-align: right; width: 24px; flex: none;
+}
+.heat-years span.on { color: var(--accent); font-weight: bold; }
+#heat {
+  flex: 1; min-width: 0; height: 100%; image-rendering: pixelated; border-radius: 3px;
+  background: repeating-linear-gradient(45deg, var(--rule) 0 2px, transparent 2px 6px);
+}
+.heat-axis { display: flex; justify-content: space-between; padding-left: 28px; margin-top: 2px; }
+
+.chart svg { display: block; width: 100%; height: auto; font-size: 10px; }
+.chart .pt { cursor: pointer; }
+
+/* Leaflet chrome */
+.leaflet-bottom { bottom: var(--controls-h); }
+.leaflet-control-attribution { font-size: 10px; }
+.leaflet-container .leaflet-control-attribution { background: rgba(28, 33, 40, 0.8); color: var(--muted); }
+.leaflet-container .leaflet-control-attribution a { color: var(--ink); }
+.leaflet-control-zoom { display: none; }
+.leaflet-bar a { background: var(--paper); color: var(--ink); border-color: var(--rule); }
+.leaflet-bar a:hover { background: var(--paper-2); }
+.leaflet-container { font: inherit; }
+
+dialog {
+  width: min(520px, calc(100vw - 2 * var(--gutter))); max-height: calc(100vh - 40px);
+  border: 0; border-radius: var(--radius); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  padding: 18px 20px 12px; color: var(--ink); background: var(--paper); line-height: 1.45;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog h2 { font-size: 17px; margin: 0 30px 10px 0; }
+dialog a { color: var(--line); word-break: break-all; }
+
+@media (min-width: 720px) {
+  :root { --controls-h: 0px; --gutter: 16px; }
+  .controls {
+    left: 50%; right: auto; bottom: var(--gutter); transform: translateX(-50%);
+    width: 560px; border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 18px 12px;
+  }
+  .panel {
+    left: var(--gutter); right: auto; top: var(--gutter); bottom: auto;
+    width: 460px; max-height: calc(100vh - 2 * var(--gutter) - 130px);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px 12px;
+  }
+  .panel h2 { font-size: 20px; }
+  .panel #g-id { font-size: 12px; }
+  .heat { height: 132px; }
+  .leaflet-control-zoom { display: block; }
+  .hint { bottom: 150px; }
+  .leaflet-bottom { bottom: 0; }
+}
